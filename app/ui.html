@@ -70,6 +70,8 @@
     <span id="roleBox">
       <label for="mode">役割 <select id="mode"><option value="resba">レスバ</option><option value="chat">掲示板の雑談</option><option value="hello">初対面の雑談</option><option value="qa">質問への回答</option></select></label>
       <span id="roleIn">
+        <label for="preset">お題 <select id="preset"></select></label>
+        <button id="swap" type="button" title="モデルとあなたの立場を入れ替える">立場を入れ替え</button>
         <label for="rTopic">話題 <input id="rTopic" maxlength="30" value="きのこの山とたけのこの里"></label>
         <label for="rMe">モデルの立場 <input id="rMe" maxlength="30" value="たけのこの里派"></label>
         <label for="rOther">あなたの立場 <input id="rOther" maxlength="30" value="きのこの山派"></label>
@@ -241,6 +243,58 @@ for (const [id, key] of [["pad", "pad_bias"], ["temp", "temperature"]]) {
   $(id).oninput = () => { $(id + "v").textContent = $(id).value; send({ type: "set", [key]: parseFloat($(id).value) }); };
 }
 $("mode").onchange = () => { $("roleIn").hidden = $("mode").value !== "resba"; };
+// お題の一覧 (学習データを作ったときの 40 種。[話題, 立場 1, 立場 2])。選ぶと話題と立場の欄を埋める (欄はそのあと自由に書き換えてよい)
+const TOPICS = [
+  ["きのこの山とたけのこの里", "きのこの山派", "たけのこの里派"],
+  ["目玉焼きに何をかけるか", "醤油派", "ソース派"],
+  ["犬と猫どっちがいいか", "犬派", "猫派"],
+  ["朝ごはんはパンかご飯か", "パン派", "ご飯派"],
+  ["唐揚げにレモンをかけるか", "かける派", "絶対かけない派"],
+  ["夏と冬どっちがマシか", "夏派", "冬派"],
+  ["ラーメンはこってりかあっさりか", "こってり派", "あっさり派"],
+  ["在宅勤務と出社", "在宅勤務派", "出社派"],
+  ["映画は映画館か家か", "映画館派", "家で配信派"],
+  ["紙の本と電子書籍", "紙の本派", "電子書籍派"],
+  ["カレーの具は肉か野菜か", "肉ゴロゴロ派", "野菜たっぷり派"],
+  ["ポテトチップスはうすしおかコンソメか", "うすしお派", "コンソメ派"],
+  ["旅行は計画派か行き当たりばったりか", "きっちり計画派", "行き当たりばったり派"],
+  ["ゲームは据え置き機かスマホか", "据え置き機派", "スマホゲー派"],
+  ["お風呂は夜か朝か", "夜派", "朝シャワー派"],
+  ["ショートケーキのいちごは最初か最後か", "最初に食べる派", "最後に取っておく派"],
+  ["都会暮らしと田舎暮らし", "都会派", "田舎派"],
+  ["コーヒーと紅茶", "コーヒー派", "紅茶派"],
+  ["寿司はネタかシャリか", "ネタが大事派", "シャリが大事派"],
+  ["スマホはiPhoneかAndroidか", "iPhone派", "Android派"],
+  ["つぶあんとこしあん", "つぶあん派", "こしあん派"],
+  ["推理小説で結末を先に読むか", "先に結末を見る派", "絶対に見ない派"],
+  ["車と電車", "車移動派", "電車移動派"],
+  ["持ち家と賃貸", "持ち家派", "賃貸派"],
+  ["宿題は最初に終わらせるか最後か", "最初に片付ける派", "ギリギリにやる派"],
+  ["ピザにパイナップル", "あり派", "なし派"],
+  ["山と海", "山派", "海派"],
+  ["アニメは吹き替えか字幕か (海外作品)", "吹き替え派", "字幕派"],
+  ["トイレットペーパーの向き", "表から出す派", "裏から出す派"],
+  ["ネタバレは許せるか", "ネタバレ平気派", "ネタバレ絶対許さない派"],
+  ["冷やし中華にマヨネーズ", "かける派", "ありえない派"],
+  ["プリンは固めかとろとろか", "固め派", "とろとろ派"],
+  ["忘年会は必要か", "必要派", "いらない派"],
+  ["エスカレーターは歩くか", "歩く派", "立ち止まる派"],
+  ["お好み焼きは関西風か広島風か", "関西風派", "広島風派"],
+  ["ゲームの難易度はイージーかハードか", "イージーで楽しむ派", "ハード以外ありえない派"],
+  ["年賀状はいるか", "出す派", "もういらない派"],
+  ["日曜の夜は休日か", "まだ休日派", "もう平日派"],
+  ["おでんの一番の具", "大根派", "卵派"],
+  ["食事中のスマホ", "見てもいい派", "マナー違反派"]
+];
+for (const [i, [t]] of TOPICS.entries()) $("preset").append(new Option(t, i));
+$("preset").append(new Option("(自由入力)", "free"));
+$("preset").onchange = () => {
+  const t = TOPICS[$("preset").value];
+  if (!t) { $("rTopic").focus(); return; }
+  [$("rTopic").value, $("rOther").value, $("rMe").value] = t;   // 既定: あなた = 立場 1、モデル = 立場 2
+};
+$("swap").onclick = () => { [$("rMe").value, $("rOther").value] = [$("rOther").value, $("rMe").value]; };
+for (const id of ["rTopic", "rMe", "rOther"]) $(id).addEventListener("input", () => { $("preset").value = "free"; });
 $("msg").addEventListener("input", () => setTyping($("msg").value.length > 0));
 $("msg").addEventListener("keydown", (e) => {        // 日本語入力の変換を確定する Enter では送らない
   if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
