@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>【悲報】全二重 AI、レスバを始める</title>
+<style>
+  /* 昔の掲示板ふう。外部の font / script は読み込まない (CSP で禁止)。配色は掲示板に合わせて明るい色だけ */
+  :root { color-scheme: light; --bg:#efefef; --fg:#000; --title:#d00000; --name:#117743; --link:#0000c8; --mut:#555; --line:#b4b4b4; --bar:#d9d9d2;
+          --me-s:#117743; --ai-s:#c00000; --pend:#8a8a8a; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+         font: 16px/1.35 "MS PGothic", "IPAMonaPGothic", "Mona", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+  header { padding: 6px 10px 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; }
+  .bar .meta { margin-left: auto; color: var(--mut); font-variant-numeric: tabular-nums; }
+  h1 { color: var(--title); font-size: 20px; font-weight: normal; line-height: 1.3; margin: 8px 0 4px; }
+  button, select, input { font: inherit; font-size: 14px; color: #000; }
+  button { padding: 2px 10px; border: 2px outset #ddd; background: #dcdcdc; cursor: pointer; border-radius: 0; }
+  button:active { border-style: inset; }
+  button:disabled { color: #777; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+  #tune { font-size: 14px; border-bottom: 1px solid var(--line); padding: 0 10px 6px; }
+  #tune summary { color: var(--link); text-decoration: underline; cursor: pointer; width: max-content; }
+  #tune .in { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 6px 0; }
+  label { display: flex; gap: 6px; align-items: center; }
+  label output { min-width: 2.4em; font-variant-numeric: tabular-nums; }
+  #roleBox, #roleIn { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  #roleBox[hidden], #roleIn[hidden] { display: none; }
+  #strip { display: block; width: 100%; height: 64px; background: #fff; border: 1px solid var(--line); }
+  #chat { flex: 1; overflow-y: auto; padding: 8px 10px 16px; }
+  .row { margin: 0 0 16px; }
+  .head { overflow-wrap: anywhere; }
+  .name { color: var(--name); font-weight: bold; }
+  .id { color: var(--fg); }
+  .me .id, .mine { color: var(--link); }
+  .ai .id, .typing .id { color: var(--title); }
+  .bub { margin: 2px 0 0 2.4em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bub.live::after { content: "▌"; color: var(--pend); }
+  .bub.note { color: var(--mut); }
+  .bub img, #aa img { display: block; max-width: 100%; height: auto; }
+  #aa { display: flex; flex-wrap: wrap; gap: 6px; max-height: 38vh; overflow-y: auto; padding: 8px 10px; background: var(--bar); border-top: 1px solid var(--line); }
+  #aa[hidden], #aaopen[hidden] { display: none; }
+  #aa button { width: 132px; background: var(--bg); padding: 4px; font-size: 12px; }
+  #aa button img { height: 64px; width: 100%; object-fit: contain; margin-bottom: 2px; }
+  .typing { margin: 0 0 16px; color: var(--mut); }
+  .dots::after { content: "…"; animation: dots 1.2s steps(1) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; content: "..."; } }
+  form { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px 10px; background: var(--bar); border-top: 1px solid var(--line); font-size: 14px; }
+  form input { border: 2px inset #ddd; background: #fff; padding: 4px 6px; border-radius: 0; min-width: 0; }
+  #name { width: 12em; }
+  #msg { flex: 1 1 100%; font-size: 16px; }
+  @media (max-width: 480px) { .bub { margin-left: 1em; } .bar .meta { margin-left: 0; flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <button id="start" type="button">スレを立てる</button>
+    <button id="stop" type="button" disabled>スレを止める</button>
+    <span class="meta" id="stat">未接続</span>
+  </div>
+  <h1>【悲報】全二重 AI、レスバを始める</h1>
+</header>
+<details id="tune">
+  <summary>設定</summary>
+  <div class="in">
+    <span id="roleBox">
+      <label for="mode">役割 <select id="mode"><option value="resba">レスバ</option><option value="chat">掲示板の雑談</option><option value="hello">初対面の雑談</option><option value="qa">質問への回答</option></select></label>
+      <span id="roleIn">
+        <label for="rTopic">話題 <input id="rTopic" maxlength="30" value="きのこの山とたけのこの里"></label>
+        <label for="rMe">モデルの立場 <input id="rMe" maxlength="30" value="たけのこの里派"></label>
+        <label for="rOther">あなたの立場 <input id="rOther" maxlength="30" value="きのこの山派"></label>
+      </span>
+    </span>
+    <label for="pad">黙りやすさ (PAD の補正) <input id="pad" type="range" min="0" max="4" step="0.1" value="1.8"><output id="padv">1.8</output></label>
+    <label for="temp">温度 <input id="temp" type="range" min="0.1" max="1.5" step="0.05" value="0.8"><output id="tempv">0.8</output></label>
+  </div>
+  <canvas id="strip" aria-label="直近 6 秒のマス (上 = 自分、下 = 相手)"></canvas>
+</details>
+<main id="chat" aria-live="polite"></main>
+<div id="aa" hidden></div>
+<form id="f" autocomplete="off">
+  <button id="send" type="submit" disabled>書き込む</button>
+  <label for="name">名前： <input id="name" maxlength="24" placeholder="名無しさん＠全二重"></label>
+  <button id="aaopen" type="button" aria-expanded="false" aria-controls="aa" hidden disabled>AA を貼る</button>
+  <input id="msg" maxlength="200" aria-label="本文" placeholder="スレを立てると書き込めます" disabled>
+</form>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), strip = $("strip"), ctx = strip.getContext("2d");
+let ws = null, running = false, aiTyping = null;
+const aiBub = new Map();
+const N_CELLS = 75;                                   // 6 秒
+const cellsU = [], cellsA = [];
+
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function stick() { const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; return () => { if (near) chat.scrollTop = chat.scrollHeight; }; }
+
+const WD = "日月火水木金土";
+const p2 = (n) => String(n).padStart(2, "0");
+function stamp() {
+  const d = new Date();
+  return d.getFullYear() + "/" + p2(d.getMonth() + 1) + "/" + p2(d.getDate()) + "(" + WD[d.getDay()] + ") " +
+    p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()) + "." + p2(Math.floor(d.getMilliseconds() / 10));
+}
+function newId() {
+  const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((x) => c[x % 64]).join("") + "0";
+}
+let resNo = 0, ids = { me: newId(), ai: newId() };
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+// 1 レス。cls = me / ai / sys。書き込み中の表示 (typing) には番号を付けない
+function bubble(cls, name) {
+  const row = el("article", "row " + cls), head = el("div", "head"), b = el("div", "bub"), body = el("span");
+  const own = cls === "me" ? ($("name").value.trim() || ANON) : name;
+  head.append(el("span", "no", String(++resNo)), " ：", el("span", "name", own), "：" + stamp());
+  if (cls !== "sys") head.append(" ", el("span", "id", "ID:" + ids[cls]));
+  if (cls === "me") head.append(el("span", "mine", " (自分)"));
+  b.append(body); row.append(head, b);
+  const s = stick(); chat.append(row); s();
+  return { b, body, row };
+}
+// AA は画像で出す (字幅の違うフォントだとずれるため)。画像は 2 倍の大きさで作ってある
+const aaImg = new Set();                              // 画像を置いてある AA (app/aa/<key>.png)。無ければ【名前】の文字で出す
+function putAA(body, key, name) {
+  if (!aaImg.has(key)) { body.textContent = "【" + name.replace(/^\[|\]$/g, "") + "】"; return; }
+  const im = new Image(); im.alt = name; const s = stick();
+  im.onload = () => { im.width = im.naturalWidth / 2; s(); };
+  im.src = "/aa/" + key + ".png"; body.replaceChildren(im);
+}
+function openAA(on) { $("aa").hidden = !on; $("aaopen").setAttribute("aria-expanded", String(on)); }
+const ANON = "名無しさん＠全二重";
+function firstPost() {
+  const r = bubble("sys", "全二重 ★");
+  r.body.textContent = "このスレは AI とレスバするスレです。\n・「設定」で話題と立場を決めて「スレを立てる」を押すと始まります\n・打っている間は「書き込み中」とだけ相手に伝わります（内容は伝わりません）\n・黙っていると煽られることがあります";
+}
+
+function drawStrip() {
+  const dpr = window.devicePixelRatio || 1, W = strip.clientWidth, H = strip.clientHeight;
+  if (strip.width !== W * dpr) { strip.width = W * dpr; strip.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const cw = (W - 70) / N_CELLS;
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = css("--mut");
+  ctx.fillText("自分", 8, 22); ctx.fillText("相手", 8, 50);
+  const lanes = [[cellsU, 18, css("--me-s")], [cellsA, 46, css("--ai-s")]];
+  for (const [cells, y, col] of lanes) {
+    cells.forEach((k, i) => {
+      const x = 64 + i * cw;
+      if (k === 0) { ctx.fillStyle = css("--pend"); ctx.fillRect(x + cw / 2 - 1, y - 1, 2, 2); }
+      else if (k === 1) { ctx.fillStyle = col; ctx.fillRect(x + cw / 2 - 1.5, y - 11, 3, 22); }
+      else if (k === 3) { ctx.fillStyle = col; ctx.globalAlpha = .35; ctx.fillRect(x, y - 3, cw + .5, 6); ctx.globalAlpha = 1; }
+      else { ctx.fillStyle = col; ctx.fillRect(x + 1, y - 7, Math.max(2, cw - 2), 14); }
+    });
+  }
+}
+
+function setRunning(on) {
+  running = on;
+  $("start").textContent = on ? "次スレを立てる" : "スレを立てる";
+  $("stop").disabled = !on; $("msg").disabled = !on; $("send").disabled = !on; $("aaopen").disabled = !on; if (!on) openAA(false);
+  $("msg").placeholder = on ? "本文（Enter で書き込む）" : "スレを立てると書き込めます";
+  if (on) $("msg").focus();
+}
+
+// チャット形式: モデルの「入力中…」。いつも一番下に置く
+function showAiTyping(on) {
+  if (!on) { if (aiTyping) aiTyping.remove(); aiTyping = null; return; }
+  if (!aiTyping) {
+    aiTyping = el("p", "typing"); aiTyping.append(el("span", "id", "ID:" + ids.ai), " が書き込み中", el("span", "dots"));
+    const s = stick(); chat.append(aiTyping); s();
+  }
+}
+
+// 打っている最中かどうかだけを送る (内容は送らない)。1.2 秒手が止まるか、欄が空になったら「打っていない」
+let typingOn = false, typingTimer = 0;
+function setTyping(on) {
+  clearTimeout(typingTimer);
+  if (on) typingTimer = setTimeout(() => setTyping(false), 1200);
+  if (!running || on === typingOn) return;
+  typingOn = on; send({ type: "typing", on });
+}
+
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { $("stat").textContent = "接続しました"; };
+  ws.onclose = () => { setRunning(false); $("stat").textContent = "切断されました（再読み込みしてください）"; };
+  ws.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.type === "ready") {
+      $("stat").textContent = "準備完了";
+      $("pad").value = m.pad_bias; $("padv").textContent = m.pad_bias;
+      $("temp").value = m.temperature; $("tempv").textContent = m.temperature;
+      if (!running && resNo === 0) firstPost();
+      $("aaopen").hidden = !(m.aa || []).length;
+      $("aa").replaceChildren(...(m.aa || []).map((x) => {
+        const b = el("button"); b.type = "button";
+        if (x.img === true) { aaImg.add(x.key); const im = new Image(); im.alt = ""; im.src = "/aa/" + x.key + ".png"; b.append(im); }
+        b.append(x.name);
+        b.onclick = () => { if (!running) return; send({ type: "aa", key: x.key }); openAA(false); $("msg").focus(); };
+        return b;
+      }));
+    } else if (m.type === "role") {
+      const r = bubble("sys", "役割"); r.b.classList.add("note"); r.body.textContent = m.text;
+    } else if (m.type === "user_start") {
+      const r = bubble("me", "");
+      if (m.aa) putAA(r.body, m.aa, m.text); else r.body.textContent = m.text;
+      if (aiTyping) { chat.append(aiTyping); chat.scrollTop = chat.scrollHeight; }
+    } else if (m.type === "asst_typing") {
+      showAiTyping(m.on === true);
+    } else if (m.type === "asst") {
+      showAiTyping(false);
+      let a = aiBub.get(m.seg);
+      if (!a) { a = bubble("ai", ANON); a.b.classList.add("live"); aiBub.set(m.seg, a); }
+      const s = stick(); if (m.aa) putAA(a.body, m.aa, m.text); else a.body.textContent = m.text; s();
+      if (m.final) a.b.classList.remove("live");
+    } else if (m.type === "cells") {
+      cellsU.push(...m.u); cellsA.push(...m.a);
+      while (cellsU.length > N_CELLS) cellsU.shift();
+      while (cellsA.length > N_CELLS) cellsA.shift();
+      drawStrip();
+    } else if (m.type === "stats") {
+      $("stat").textContent = (m.s * 0.08).toFixed(1) + " 秒 ・ 1 マス " + m.ms_per_step + " ms" + (m.behind_ms > 200 ? " ・ 遅れ " + m.behind_ms + " ms" : "");
+    }
+  };
+}
+
+function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+
+$("start").onclick = () => {
+  chat.replaceChildren(); resNo = 0; ids = { me: newId(), ai: newId() }; firstPost(); aiTyping = null; typingOn = false; clearTimeout(typingTimer); aiBub.clear(); cellsU.length = 0; cellsA.length = 0; drawStrip();
+  send({ type: "start", role: { mode: $("mode").value, topic: $("rTopic").value, me: $("rMe").value, other: $("rOther").value } }); setRunning(true);
+  send({ type: "set", pad_bias: parseFloat($("pad").value), temperature: parseFloat($("temp").value) });
+};
+$("stop").onclick = () => { showAiTyping(false); setTyping(false); send({ type: "stop" }); setRunning(false); };
+for (const [id, key] of [["pad", "pad_bias"], ["temp", "temperature"]]) {
+  $(id).oninput = () => { $(id + "v").textContent = $(id).value; send({ type: "set", [key]: parseFloat($(id).value) }); };
+}
+$("mode").onchange = () => { $("roleIn").hidden = $("mode").value !== "resba"; };
+$("msg").addEventListener("input", () => setTyping($("msg").value.length > 0));
+$("msg").addEventListener("keydown", (e) => {        // 日本語入力の変換を確定する Enter では送らない
+  if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+});
+$("aaopen").onclick = () => openAA($("aa").hidden);
+$("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!running) return;
+  const t = $("msg").value.trim(); if (!t) return;
+  send({ type: "say", text: t.slice(0, 200) }); $("msg").value = ""; clearTimeout(typingTimer); typingOn = false;
+});
+window.addEventListener("resize", drawStrip);
+$("tune").addEventListener("toggle", drawStrip);
+connect(); drawStrip();
+</script>
+</body>
+</html>

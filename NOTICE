@@ -1,0 +1,21 @@
+ResBa-Duplex — Notices and Attributions
+=========================================
+
+Copyright 2026 RyotaroNumata
+The source code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+Model weights are distributed separately under different terms (see below).
+
+Models downloaded at runtime (not redistributed in this repository)
+  - sbintuitions/sarashina2.2-1b-instruct-v0.1 (config and tokenizer) — MIT License, Copyright (c) 2025 SB Intuitions
+
+Model weights of this project (distributed separately)
+  - Fine-tuned from sbintuitions/sarashina2.2-1b-instruct-v0.1 (MIT License, Copyright (c) 2025 SB Intuitions).
+    The MIT license text must accompany the weights.
+  - Trained on RealPersonaChat (CC BY-SA 4.0), spoken-magpie-ja (Apache 2.0) and dialogue data
+    generated with Gemma 4 (Apache 2.0). The weights are licensed under CC BY-SA 4.0 to match RealPersonaChat.
+  - The idea of giving a role (topic and stances) before the conversation follows PersonaPlex
+    (Roy et al., arXiv:2602.06053).
+
+ASCII art
+  The bodies and images of the ASCII art are not included. The model only outputs an ID for each
+  piece (resba_duplex/aa_list.txt lists the IDs and names). Users may place their own images in app/aa/.
